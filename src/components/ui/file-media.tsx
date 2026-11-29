@@ -37,18 +37,38 @@ const ResolvedFileLink = ({ href, onClick, ...props }: ComponentProps<"a">) => {
           typeof props.download === "string"
             ? props.download
             : props.title || event.currentTarget.textContent?.trim()
+        // The API serves Office, Pages and other non-preview formats as
+        // attachments. Opening a placeholder tab for them leaves it blank.
+        const download =
+          (props.download !== undefined && props.download !== false) ||
+          (!!fileName &&
+            /\.[^.]+$/.test(fileName) &&
+            !/\.(pdf|png|jpe?g|gif|webp|avif|bmp|ico)$/i.test(fileName))
         const newTab =
-          props.target === "_blank" ||
-          event.ctrlKey ||
-          event.metaKey ||
-          event.shiftKey
+          !download &&
+          (props.target === "_blank" ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey)
         // Reserve the tab synchronously so popup blockers allow the async fetch.
         const tab = newTab ? window.open("about:blank", "_blank") : null
         if (tab) tab.opener = null
         try {
           const url = new URL(await resolveFileUrl(href, resolver, true))
           if (fileName) url.searchParams.set("filename", fileName)
-          if (newTab) {
+          if (download) {
+            const link = document.createElement("a")
+            link.href = url.toString()
+            link.download = fileName || ""
+            link.target = "_self"
+            link.referrerPolicy = "no-referrer"
+            document.body.appendChild(link)
+            try {
+              link.click()
+            } finally {
+              link.remove()
+            }
+          } else if (newTab) {
             if (tab) tab.location.replace(url.toString())
           } else {
             window.location.assign(url.toString())

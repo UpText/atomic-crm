@@ -202,3 +202,42 @@ it("isolates signing to its provider subtree, even with matching URLs in sibling
     .not.toHaveAttribute("referrerpolicy")
   expect(resolve).toHaveBeenCalledTimes(1)
 })
+
+it.each(["Budget.xlsx", "Letter.pages", "Archive.zip"])(
+  "downloads %s without opening a blank tab",
+  async (name) => {
+    const resolve = vi.fn().mockResolvedValue({
+      url: "https://files.example/content?token=valid",
+      expiresAt: Date.now() + 300_000,
+    })
+    setResolver({
+      matches: (src) => src === "private-file",
+      scope: () => "user-a",
+      resolve,
+    })
+    const open = vi.spyOn(window, "open")
+    const downloads: HTMLAnchorElement[] = []
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+      function () {
+        downloads.push(this)
+      }
+    )
+    const screen = await render(
+      <FileLink href="private-file" target="_blank">
+        {name}
+      </FileLink>
+    )
+    await expect
+      .element(screen.getByRole("link"))
+      .toHaveAttribute("href", "https://files.example/content?token=valid")
+    await screen.getByRole("link").click()
+    await expect.poll(() => downloads.length).toBe(1)
+    expect(open).not.toHaveBeenCalled()
+    expect(resolve).toHaveBeenCalledWith("private-file", true)
+    expect(downloads[0].download).toBe(name)
+    expect(downloads[0].target).toBe("_self")
+    expect(downloads[0].referrerPolicy).toBe("no-referrer")
+    expect(new URL(downloads[0].href).searchParams.get("filename")).toBe(name)
+    expect(downloads[0].isConnected).toBe(false)
+  }
+)
