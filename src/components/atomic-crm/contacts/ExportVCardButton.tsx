@@ -1,3 +1,4 @@
+import { resolveFileUrl, useFileUrlResolver } from "@/lib/file-urls";
 import { Download } from "lucide-react";
 import { useGetOne, useRecordContext, useTranslate } from "ra-core";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { exportToVCard } from "./contactModel";
 export const ExportVCardButton = () => {
   const contact = useRecordContext<Contact>();
   const translate = useTranslate();
+  const fileUrlResolver = useFileUrlResolver();
 
   // Fetch the company data on mount
   const { data: company } = useGetOne<Company>(
@@ -23,7 +25,9 @@ export const ExportVCardButton = () => {
 
     if (contact.avatar?.src) {
       try {
-        const response = await fetch(contact.avatar.src);
+        const response = await fetch(
+          await resolveFileUrl(contact.avatar.src, fileUrlResolver),
+        );
         const blob = await response.blob();
         const mimeType = blob.type || "image/png";
 

@@ -1,3 +1,5 @@
+import { FileLink } from "@/components/ui/file-media";
+import { FileImage } from "@/components/ui/file-media";
 import { Paperclip } from "lucide-react";
 
 import type { AttachmentNote, ContactNote, DealNote } from "../types";
@@ -28,7 +30,7 @@ export const NoteAttachments = ({ note }: { note: ContactNote | DealNote }) => {
         <div className="grid grid-cols-4 gap-8">
           {imageAttachments.map((attachment: AttachmentNote, index: number) => (
             <div key={index}>
-              <a
+              <FileLink
                 href={attachment.src}
                 title={attachment.title}
                 target="_blank"
@@ -36,12 +38,12 @@ export const NoteAttachments = ({ note }: { note: ContactNote | DealNote }) => {
                 className="block"
                 onClick={(e) => e.stopPropagation()}
               >
-                <img
+                <FileImage
                   src={attachment.src}
                   alt={attachment.title}
                   className="w-[200px] h-[100px] object-cover cursor-pointer object-left border border-border"
                 />
-              </a>
+              </FileLink>
             </div>
           ))}
         </div>
@@ -50,7 +52,7 @@ export const NoteAttachments = ({ note }: { note: ContactNote | DealNote }) => {
         otherAttachments.map((attachment: AttachmentNote, index: number) => (
           <div key={index} className="flex items-center gap-2">
             <Paperclip className="w-4 h-4" />
-            <a
+            <FileLink
               href={attachment.src}
               target="_blank"
               rel="noopener noreferrer"
@@ -58,7 +60,7 @@ export const NoteAttachments = ({ note }: { note: ContactNote | DealNote }) => {
               onClick={(e) => e.stopPropagation()}
             >
               {attachment.title}
-            </a>
+            </FileLink>
           </div>
         ))}
     </div>

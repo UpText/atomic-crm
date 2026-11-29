@@ -1,3 +1,5 @@
+import { FileUrlContext } from "@/lib/file-urls";
+import { sqlWebApiFileUrlResolver } from "@/components/atomic-crm/providers/sqlwebapi/signedFileUrls";
 import { useTranslate } from "ra-core";
 import { CRM } from "@/components/atomic-crm/root/CRM";
 import { Dashboard } from "@/components/atomic-crm/dashboard/Dashboard";
@@ -21,7 +23,7 @@ const callbackCode = callbackParams.get("entra_code");
 const callbackError = callbackParams.get("entra_error");
 const connectionCode = callbackParams.get("entra_connection");
 const connectionError = callbackParams.get("entra_connection_error");
-const App = () =>
+const SqlWebApiApp = () =>
   connectionCode || connectionError ? (
     <EntraConnectionCallback code={connectionCode} error={connectionError} />
   ) : callbackCode || callbackError ? (
@@ -64,5 +66,11 @@ const WelcomeDescription = () => {
   const translate = useTranslate();
   return <>{translate("crm.dashboard.sqlwebapi_description")}</>;
 };
+
+const App = () => (
+  <FileUrlContext.Provider value={sqlWebApiFileUrlResolver}>
+    <SqlWebApiApp />
+  </FileUrlContext.Provider>
+);
 
 export default App;

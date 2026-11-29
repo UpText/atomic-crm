@@ -110,6 +110,7 @@ export const completeEntraLogin = async (code: string) => {
   );
   localStorage.setItem("tenant", auth.tenant);
   localStorage.setItem("user", JSON.stringify(auth.user));
+  window.dispatchEvent(new Event("auth-changed"));
 };
 
 export const startEntraConnection = async () => {

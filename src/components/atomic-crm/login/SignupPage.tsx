@@ -1,3 +1,4 @@
+import { FileImage } from "@/components/ui/file-media";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useDataProvider, useLogin, useNotify, useTranslate } from "ra-core";
@@ -98,7 +99,7 @@ export const SignupPage = () => {
   return (
     <div className="h-screen p-8">
       <div className="flex items-center gap-4">
-        <img
+        <FileImage
           src={logo}
           alt={title}
           width={24}

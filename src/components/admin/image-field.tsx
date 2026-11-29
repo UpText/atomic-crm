@@ -1,3 +1,4 @@
+import { FileImage } from "@/components/ui/file-media";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { HTMLAttributes } from "react";
 import get from "lodash/get.js";
@@ -68,7 +69,7 @@ export const ImageField = <
 
             return (
               <li key={index}>
-                <img
+                <FileImage
                   alt={fileTitleValue}
                   title={fileTitleValue}
                   src={srcValue}
@@ -83,7 +84,7 @@ export const ImageField = <
 
   return (
     <span {...rest} className={cn("image-single", rest.className)}>
-      <img title={titleValue} alt={titleValue} src={value?.toString()} />
+      <FileImage title={titleValue} alt={titleValue} src={value?.toString()} />
     </span>
   );
 };

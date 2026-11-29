@@ -1,3 +1,4 @@
+import { useFileUrl } from "@/hooks/use-file-url"
 import * as React from "react"
 import * as AvatarPrimitive from "@radix-ui/react-avatar"
 
@@ -21,10 +22,14 @@ function Avatar({
 
 function AvatarImage({
   className,
+  src,
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+  const resolved = useFileUrl(src)
   return (
     <AvatarPrimitive.Image
+      src={resolved}
+      referrerPolicy={resolved !== src ? "no-referrer" : undefined}
       data-slot="avatar-image"
       className={cn("aspect-square size-full", className)}
       {...props}

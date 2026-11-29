@@ -1,3 +1,5 @@
+import { FileLink } from "@/components/ui/file-media";
+import { FileImage } from "@/components/ui/file-media";
 import { useFieldValue, useRecordContext, useTranslate } from "ra-core";
 import type { FileFieldProps } from "@/components/admin";
 import { cn } from "@/lib/utils";
@@ -52,7 +54,7 @@ export const AttachmentField = (props: FileFieldProps) => {
   return (
     <div className={cn("inline-block", className)} {...rest}>
       {isImageMimeType(type) ? (
-        <a
+        <FileLink
           href={srcValue}
           title={titleValue}
           target={target}
@@ -61,15 +63,15 @@ export const AttachmentField = (props: FileFieldProps) => {
           // useful to prevent click bubbling in a DataTable with rowClick
           onClick={(e) => e.stopPropagation()}
         >
-          <img
+          <FileImage
             alt={titleValue}
             title={titleValue}
             src={srcValue}
             className="w-[200px] h-[100px] object-cover cursor-pointer object-left border border-border"
           />
-        </a>
+        </FileLink>
       ) : (
-        <a
+        <FileLink
           href={srcValue}
           title={titleValue}
           target={target}
@@ -79,7 +81,7 @@ export const AttachmentField = (props: FileFieldProps) => {
           onClick={(e) => e.stopPropagation()}
         >
           {titleValue}
-        </a>
+        </FileLink>
       )}
     </div>
   );

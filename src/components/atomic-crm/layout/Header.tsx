@@ -1,3 +1,4 @@
+import { FileImage } from "@/components/ui/file-media";
 import { useMutation } from "@tanstack/react-query";
 import type { CrmDataProvider } from "../providers/sqlwebapi/dataProvider";
 import {
@@ -65,12 +66,12 @@ const Header = () => {
                 to="/"
                 className="flex items-center gap-2 text-secondary-foreground no-underline"
               >
-                <img
+                <FileImage
                   className="[.light_&]:hidden h-6"
                   src={darkModeLogo}
                   alt={title}
                 />
-                <img
+                <FileImage
                   className="[.dark_&]:hidden h-6"
                   src={lightModeLogo}
                   alt={title}

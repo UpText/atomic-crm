@@ -41,8 +41,10 @@ export const getStoredAuth = () => {
 };
 
 export const clearStoredAuth = () => {
+  const hadAuth = localStorage.getItem(AUTH_STORAGE_KEY) != null;
   localStorage.removeItem(AUTH_STORAGE_KEY);
   localStorage.removeItem(USER_STORAGE_KEY);
+  if (hadAuth) window.dispatchEvent(new Event("auth-changed"));
 };
 
 export const isTokenExpired = (token: string | null | undefined) => {

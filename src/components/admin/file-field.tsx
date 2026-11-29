@@ -1,3 +1,4 @@
+import { FileLink } from "@/components/ui/file-media";
 import type { HTMLAttributes } from "react";
 import get from "lodash/get";
 import type { ExtractRecordPaths, HintedString } from "ra-core";
@@ -21,7 +22,7 @@ import type { FieldProps } from "@/lib/field.type";
  *
  * // renders the record { id: 123, url: 'doc.pdf', title: 'Presentation' } as
  * <div>
- *     <a href="doc.pdf" title="Presentation">Presentation</a>
+ *     <a href="doc.pdf" title="Presentation">Presentation</FileLink>
  * </div>
  */
 export const FileField = <
@@ -75,7 +76,7 @@ export const FileField = <
 
           return (
             <li key={index}>
-              <a
+              <FileLink
                 href={srcValue}
                 title={fileTitleValue}
                 target={target}
@@ -84,7 +85,7 @@ export const FileField = <
                 onClick={(e) => e.stopPropagation()}
               >
                 {fileTitleValue}
-              </a>
+              </FileLink>
             </li>
           );
         })}
@@ -94,7 +95,7 @@ export const FileField = <
 
   return (
     <div className={cn("inline-block", className)} {...rest}>
-      <a
+      <FileLink
         href={sourceValue?.toString()}
         title={titleValue}
         target={target}
@@ -103,7 +104,7 @@ export const FileField = <
         onClick={(e) => e.stopPropagation()}
       >
         {titleValue}
-      </a>
+      </FileLink>
     </div>
   );
 };

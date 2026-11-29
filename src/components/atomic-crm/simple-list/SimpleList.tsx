@@ -1,3 +1,4 @@
+import { FileImage } from "@/components/ui/file-media";
 import {
   ListIterator,
   type RaRecord,
@@ -165,7 +166,7 @@ const SimpleListItemContent = <RecordType extends RaRecord = any>(
       (avatarValue.startsWith("http") || avatarValue.startsWith("data:"))
     ) {
       return (
-        <img
+        <FileImage
           src={avatarValue}
           alt=""
           className="w-10 h-10 rounded-full object-cover"

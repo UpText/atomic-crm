@@ -1,3 +1,4 @@
+import { FileImage } from "@/components/ui/file-media";
 import { useState } from "react";
 import { useRecordContext } from "ra-core";
 
@@ -10,6 +11,7 @@ export const CompanyAvatar = (props: {
 }) => {
   const { width = 40, height = width } = props;
   const record = useRecordContext<Company>(props);
+  const [imageFailed, setImageFailed] = useState(false);
   if (!record) return null;
 
   const isDefaultSize = width === 40 && height === 40;
@@ -19,7 +21,6 @@ export const CompanyAvatar = (props: {
     : width === 32 || height === 32
       ? "w-8 h-8"
       : "w-[20px] h-[20px]";
-  const [imageFailed, setImageFailed] = useState(false);
   const hasLogo = !!record.logo?.src && !imageFailed;
 
   return (
@@ -27,7 +28,7 @@ export const CompanyAvatar = (props: {
       className={`${sizeClass} flex items-center justify-center overflow-hidden rounded-md bg-background p-1.5`}
     >
       {hasLogo ? (
-        <img
+        <FileImage
           src={record.logo?.src}
           alt={record.name}
           className="h-full w-full object-contain object-center"

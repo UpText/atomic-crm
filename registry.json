@@ -258,6 +258,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/sqlwebapi/signedFileUrls.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/sqlwebapi/runtimeConfig.ts",
           "type": "registry:component"
         },
@@ -974,11 +978,19 @@
           "type": "registry:hook"
         },
         {
+          "path": "src/hooks/use-file-url.ts",
+          "type": "registry:hook"
+        },
+        {
           "path": "src/hooks/simple-form-iterator-context.tsx",
           "type": "registry:hook"
         },
         {
           "path": "src/lib/toSlug.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/lib/file-urls.ts",
           "type": "registry:lib"
         },
         {

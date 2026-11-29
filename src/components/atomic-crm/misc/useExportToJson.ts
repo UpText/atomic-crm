@@ -1,3 +1,8 @@
+import {
+  resolveFileUrl,
+  useFileUrlResolver,
+  type FileUrlResolver,
+} from "@/lib/file-urls";
 import { useState } from "react";
 import {
   type Identifier,
@@ -151,6 +156,7 @@ const readBlobAsDataUrl = (blob: Blob) =>
 
 export const embedFileSrcForExport = async (
   src?: string,
+  fileUrlResolver?: FileUrlResolver,
 ): Promise<string | undefined> => {
   if (!src) {
     return undefined;
@@ -161,7 +167,7 @@ export const embedFileSrcForExport = async (
   }
 
   try {
-    const response = await fetch(src);
+    const response = await fetch(await resolveFileUrl(src, fileUrlResolver));
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
@@ -180,6 +186,9 @@ export const useExportToJson = (): [
   ExportFromJsonFunction,
 ] => {
   const { identity } = useGetIdentity();
+  const fileUrlResolver = useFileUrlResolver();
+  const embedFile = (src?: string) =>
+    embedFileSrcForExport(src, fileUrlResolver);
   const dataProvider = useDataProvider<CrmDataProvider>();
   const [state, setState] = useState<ExportFromJsonState>({
     status: "idle",
@@ -234,14 +243,14 @@ export const useExportToJson = (): [
       );
 
       const exportedCompanyLogos = await Promise.all(
-        companies.map((company) => embedFileSrcForExport(company.logo?.src)),
+        companies.map((company) => embedFile(company.logo?.src)),
       );
 
       const exportedSalesAvatars = await Promise.all(
-        sales.map((sale) => embedFileSrcForExport(getAvatarSrc(sale))),
+        sales.map((sale) => embedFile(getAvatarSrc(sale))),
       );
       const exportedContactAvatars = await Promise.all(
-        contacts.map((contact) => embedFileSrcForExport(getAvatarSrc(contact))),
+        contacts.map((contact) => embedFile(getAvatarSrc(contact))),
       );
       const contactAttachments = new Map(
         await Promise.all(
@@ -249,7 +258,10 @@ export const useExportToJson = (): [
             async (note) =>
               [
                 note.id,
-                await getNoteAttachmentsForExport(note.attachments),
+                await getNoteAttachmentsForExport(
+                  note.attachments,
+                  fileUrlResolver,
+                ),
               ] as const,
           ),
         ),
@@ -260,7 +272,10 @@ export const useExportToJson = (): [
             async (note) =>
               [
                 note.id,
-                await getNoteAttachmentsForExport(note.attachments),
+                await getNoteAttachmentsForExport(
+                  note.attachments,
+                  fileUrlResolver,
+                ),
               ] as const,
           ),
         ),
@@ -270,10 +285,8 @@ export const useExportToJson = (): [
         format_version: 2,
         configuration: {
           ...configuration,
-          lightModeLogo:
-            (await embedFileSrcForExport(configuration.lightModeLogo)) ?? "",
-          darkModeLogo:
-            (await embedFileSrcForExport(configuration.darkModeLogo)) ?? "",
+          lightModeLogo: (await embedFile(configuration.lightModeLogo)) ?? "",
+          darkModeLogo: (await embedFile(configuration.darkModeLogo)) ?? "",
         },
         sales: sales.map((sale, index) => ({
           avatar: exportedSalesAvatars[index],
@@ -537,6 +550,7 @@ export const getSalesIdForExport = (
 
 export const getNoteAttachmentsForExport = async (
   attachments?: Array<{ src?: string; title?: string; path?: string }> | null,
+  fileUrlResolver?: FileUrlResolver,
 ) => {
   if (!attachments?.length) return undefined;
   return Promise.all(
@@ -546,7 +560,7 @@ export const getNoteAttachmentsForExport = async (
           `Export incomplete: attachment ${attachment.title || attachment.path || "attachment"} has no source`,
         );
       return {
-        url: (await embedFileSrcForExport(attachment.src))!,
+        url: (await embedFileSrcForExport(attachment.src, fileUrlResolver))!,
         name: attachment.title || attachment.path || "attachment",
       };
     }),

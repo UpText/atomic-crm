@@ -70,13 +70,11 @@ describe("getNoteAttachmentsForExport", () => {
   it("embeds attachment bytes and preserves names", async () => {
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(
-          new Response("proposal", {
-            headers: { "Content-Type": "application/pdf" },
-          }),
-        ),
+      vi.fn().mockResolvedValue(
+        new Response("proposal", {
+          headers: { "Content-Type": "application/pdf" },
+        }),
+      ),
     );
     await expect(
       getNoteAttachmentsForExport([
@@ -100,4 +98,47 @@ describe("getNoteAttachmentsForExport", () => {
       embedFileSrcForExport("https://source.example/missing"),
     ).rejects.toThrow("Export incomplete");
   });
+});
+
+it("does not enable signing for other backends just by importing SQLWebAPI code", async () => {
+  vi.stubGlobal("__APP_CONFIG__", {
+    VITE_SQLWEBAPI_URL: "http://localhost:8081",
+    VITE_SQLWEBAPI_SERVICE: "crmapi",
+  });
+  await import("../providers/sqlwebapi/signedFileUrls");
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response("proposal", {
+      headers: { "Content-Type": "application/pdf" },
+    }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  const src =
+    "http://localhost:8081/crmapi/objects/attachments?object_path=original";
+  await embedFileSrcForExport(src);
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith(src);
+});
+
+it("uses the explicitly supplied resolver when exporting SQLWebAPI attachments", async () => {
+  const resolve = vi.fn().mockResolvedValue({
+    url: "https://api.example/signed",
+    expiresAt: Date.now() + 300_000,
+  });
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response("proposal", {
+      headers: { "Content-Type": "application/pdf" },
+    }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  await getNoteAttachmentsForExport(
+    [{ src: "private-file", title: "Proposal.pdf" }],
+    {
+      matches: () => true,
+      scope: () => "sql-session",
+      resolve,
+    },
+  );
+  expect(resolve).toHaveBeenCalledWith("private-file", false);
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+    "https://api.example/signed",
+  );
 });

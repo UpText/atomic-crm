@@ -1,3 +1,5 @@
+import { useFileUrl } from "@/hooks/use-file-url";
+import { FileImage } from "@/components/ui/file-media";
 import { useFieldValue, useTranslate } from "ra-core";
 import { createRef, useCallback, useState } from "react";
 import type { ReactCropperElement } from "react-cropper";
@@ -58,7 +60,7 @@ const ImageEditorField = (props: ImageEditorFieldProps) => {
               <AvatarFallback>{emptyText}</AvatarFallback>
             </Avatar>
           ) : (
-            <img
+            <FileImage
               {...commonProps}
               className="cursor-pointer object-cover"
               style={{ width, height }}
@@ -96,6 +98,7 @@ const ImageEditorDialog = (props: ImageEditorDialogProps) => {
   const [imageSrc, setImageSrc] = useState<string | undefined>(
     initialValue?.src,
   );
+  const resolvedImageSrc = useFileUrl(imageSrc);
   const onDrop = useCallback((files: File[]) => {
     const preview = URL.createObjectURL(files[0]);
     setFile(files[0]);
@@ -177,7 +180,7 @@ const ImageEditorDialog = (props: ImageEditorDialogProps) => {
           {imageSrc && (
             <Cropper
               ref={cropperRef}
-              src={imageSrc}
+              src={resolvedImageSrc}
               aspectRatio={1}
               guides={false}
               cropBoxResizable={false}

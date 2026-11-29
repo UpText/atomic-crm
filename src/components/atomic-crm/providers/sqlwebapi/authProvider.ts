@@ -175,6 +175,8 @@ export const authProvider = {
       }
     }
 
+    window.dispatchEvent(new Event("auth-changed"));
+
     // A different tenant may not have access to the page visited before login.
     return { redirectTo: "/" };
   },

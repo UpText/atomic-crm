@@ -1,3 +1,4 @@
+import { FileImage } from "@/components/ui/file-media";
 import { Notification } from "@/components/admin/notification";
 import { useTranslate } from "ra-core";
 import { useConfigurationContext } from "../root/ConfigurationContext";
@@ -9,7 +10,7 @@ export const ConfirmationRequired = () => {
   return (
     <div className="h-screen p-8">
       <div className="flex items-center gap-4">
-        <img
+        <FileImage
           src={logo}
           alt={title}
           width={24}
