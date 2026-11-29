@@ -12,7 +12,16 @@ export const getSqlFileReference = (src: string): Reference | undefined => {
   try {
     const url = new URL(src, window.location.origin);
     const api = new URL(base);
-    if (url.origin !== api.origin) return;
+    // Older records can retain HTTP references after the API moves to HTTPS.
+    // Extract their logical identity only; never fetch that URL or send it a JWT.
+    // Restrict the upgrade to the same hostname and standard ports.
+    const legacyHttpReference =
+      api.protocol === "https:" &&
+      url.protocol === "http:" &&
+      url.hostname === api.hostname &&
+      !url.port &&
+      !api.port;
+    if (url.origin !== api.origin && !legacyHttpReference) return;
     const prefix = `${api.pathname}/objects/`;
     if (!url.pathname.startsWith(prefix)) return;
     const bucketId = decodeURIComponent(url.pathname.slice(prefix.length));

@@ -81,3 +81,8 @@ a local/test database containing at least one file, with SQLCMD variable
 `ServiceUserName` set to the API database user. It verifies that lookup and
 download work without table SELECT permission and that another tenant cannot
 retrieve the same metadata or bytes. It changes neither data nor permissions.
+
+Legacy HTTP file references on the same API hostname are recognized when the
+configured API has moved to HTTPS (standard ports only). Only their bucket and
+object ID are extracted; signing requests and downloads use the configured HTTPS
+API. Other hosts, ports and services are not treated as this API's file references.
