@@ -810,18 +810,6 @@ const processConfigLogo = async (logo: any): Promise<string> => {
   return logo?.src ?? "";
 };
 
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  let binary = "";
-  const bytes = new Uint8Array(buffer);
-  const len = bytes.byteLength;
-
-  for (let i = 0; i < len; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-
-  return btoa(binary);
-}
-
 const buildUploadFilename = (fi: RAFile, contentType: string) => {
   const fallbackBaseName = "upload";
   const normalizedTitle = (fi.path || fi.title || fallbackBaseName)
@@ -963,7 +951,7 @@ const trimTransparentImageWhitespace = async (file: File): Promise<File> => {
   }
 };
 
-// @bucket_id='test',@object_path='testpatj',@content_type='bin',@data='123',@upsert='1'
+/** Upload raw bytes; the API selects SQL or filesystem storage per service. */
 const uploadToBucket = async (
   fi: RAFile,
   options?: { trimImageWhitespace?: boolean },
@@ -973,51 +961,67 @@ const uploadToBucket = async (
     sourceFile && options?.trimImageWhitespace
       ? await trimTransparentImageWhitespace(sourceFile)
       : sourceFile;
-  if (!uploadFile) {
-    return fi;
+  if (!uploadFile) return fi;
+
+  const endpoint = buildSqlWebApiUrl("files", { bucket_id: "attachments" });
+  if (!endpoint) throw new Error("SQLWebAPI is not configured.");
+  // Read disk-backed files before fetch so local/cloud file availability
+  // failures are reported separately from network upload failures.
+  let readTimeout: ReturnType<typeof setTimeout> | undefined;
+  let bytes: ArrayBuffer;
+  try {
+    bytes = await Promise.race([
+      uploadFile.arrayBuffer(),
+      new Promise<never>((_, reject) => {
+        readTimeout = setTimeout(
+          () =>
+            reject(
+              new Error(
+                "Reading the attachment timed out. Reselect the file and try again. Your note has not been cleared.",
+              ),
+            ),
+          30_000,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(readTimeout);
   }
 
-  const base64 = arrayBufferToBase64(await uploadFile.arrayBuffer());
+  const controller = new AbortController();
+  const uploadTimeout = setTimeout(() => controller.abort(), 120_000);
+  let json: { object_path?: unknown };
+  try {
+    ({ json } = await httpClient(endpoint, {
+      method: "POST",
+      headers: new Headers({
+        "Content-Type":
+          uploadFile.type || fi.type || "application/octet-stream",
+      }),
+      body: bytes,
+      signal: controller.signal,
+    }));
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new HttpError(
+        "The attachment upload timed out. Please retry. Your note has not been cleared.",
+        408,
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(uploadTimeout);
+  }
+  if (typeof json?.object_path !== "string" || !json.object_path) {
+    throw new Error("File upload did not return a valid file reference.");
+  }
 
-  const res = await baseDataProvider.create("objects", {
-    data: {
-      bucket_id: "attachments",
-      object_path: uploadFile.name,
-      content_type: uploadFile.type || fi.type || "application/octet-stream",
-      data: base64,
-    },
-  });
-
-  // const dataContent = fi.src
-  //   ? await fetch(fi.src).then((res) => res.blob())
-  //   : fi.rawFile;
-
-  // const file = fi.rawFile;
-  // const fileExt = file.name.split(".").pop();
-  // const fileName = `${Math.random()}.${fileExt}`;
-  // const filePath = `${fileName}`;
-  // const { error: uploadError } = await supabase.storage
-  //   .from("attachments")
-  //   .upload(filePath, dataContent);
-
-  // if (uploadError) {
-  //   console.error("uploadError", uploadError);
-  //   throw new Error("Failed to upload attachment");
-  // }
-
-  // //const { data } = supabase.storage.from("attachments").getPublicUrl(filePath);
-
-  const objectPath = res.data.object_path;
-  fi.path = objectPath;
-
-  const publicUrl = buildSqlWebApiUrl("objects/attachments", {
-    object_path: objectPath,
-  });
-  fi.src = publicUrl ?? fi.src;
+  fi.path = json.object_path;
+  // Store a durable reference, never a physical path or an expiring signed URL.
+  fi.src =
+    buildSqlWebApiUrl("objects/attachments", {
+      object_path: json.object_path,
+    }) ?? fi.src;
   fi.type = uploadFile.type || fi.type;
-  // // save MIME type
-  // const mimeType = file.type;
-  // fi.type = mimeType;
-
   return fi;
 };

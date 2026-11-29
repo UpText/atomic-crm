@@ -58,8 +58,21 @@ the old route independently of the SQL deployment.
 - Uploaded branding files require authentication. Use bundled/public assets for
   branding that must appear before login; tenant-private files remain private.
 
-This phase retains the existing SQL binary buffering and Base64 upload format.
-External storage and streamed transfers are separate work.
+Binary uploads now use the authenticated `POST /{service}/files` endpoint.
+The browser reads local files into binary bytes before sending, separating
+file-read delays from network uploads. For iCloud or other file-provider paths,
+make the file available locally before uploading; a visible filename does not
+guarantee that Chrome can immediately read its bytes. File reads time out after
+30 seconds and requests after 120 seconds; failures retain the note draft and
+attachment for retry. No automatic upload retries are performed.
+With no configured filesystem root, file bytes remain in SQL Server. With an
+existing root configured, new bytes are stored on disk and SQL keeps metadata.
+New filesystem files use `<service>/<tenant-name>/<bucket>/<document-id>.<extension>`;
+existing hashed files remain accessible in place. Tenant names are read-only;
+`display_name` remains editable. The default upload limit is 100 MiB.
+Signed URLs and durable CRM references are unchanged for both modes. See
+`docs/filesystem-storage.md` in UpTextAPI and `FILESYSTEM_STORAGE.md` in
+UpCrmCompose for configuration, rollout, limitations and the optional mount.
 
 ## Database permission regression check
 

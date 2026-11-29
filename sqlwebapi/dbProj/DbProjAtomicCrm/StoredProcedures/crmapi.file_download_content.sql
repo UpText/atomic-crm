@@ -7,7 +7,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT content_type, data
+    SELECT content_type, data, storage_kind, storage_key, bytes_length
     FROM crm.objects
     WHERE tenant = @auth_tenant
       AND bucket_id = @bucket_id

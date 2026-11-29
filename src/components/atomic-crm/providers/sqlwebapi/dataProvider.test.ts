@@ -111,7 +111,7 @@ describe("SQLWebAPI deletion", () => {
       .fn()
       .mockImplementation(async (url) =>
         Response.json(
-          String(url).endsWith("/objects")
+          String(url).includes("/files?")
             ? { id: "file", object_path: "new-logo" }
             : { id: 42 },
         ),
@@ -120,16 +120,113 @@ describe("SQLWebAPI deletion", () => {
     await dataProvider.create("companies", {
       data: { name: "Imported", logo },
     });
-    const importedBody = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(importedBody.data).toBe(src.split(",")[1]);
+    const importedBody = fetchMock.mock.calls[0][1].body as ArrayBuffer;
+    expect(importedBody).toBeInstanceOf(ArrayBuffer);
+    expect(Array.from(new Uint8Array(importedBody))).toEqual(
+      Array.from(new Uint8Array(await logo.rawFile!.arrayBuffer())),
+    );
     const rawFile = new File([await logo.rawFile!.arrayBuffer()], "Logo.png", {
       type: "image/png",
     });
     await dataProvider.create("companies", {
       data: { name: "Ordinary", logo: { src, title: "Logo.png", rawFile } },
     });
-    const ordinaryBody = JSON.parse(fetchMock.mock.calls[2][1].body);
-    expect(ordinaryBody.data).not.toBe(importedBody.data);
+    const ordinaryBody = fetchMock.mock.calls[2][1].body as ArrayBuffer;
+    expect(Array.from(new Uint8Array(ordinaryBody))).not.toEqual(
+      Array.from(new Uint8Array(importedBody)),
+    );
+    const trimmed = await createImageBitmap(
+      new Blob([ordinaryBody], { type: "image/png" }),
+    );
+    expect([trimmed.width, trimmed.height]).toEqual([1, 1]);
+    trimmed.close();
+  });
+
+  it("keeps note data intact when the attachment cannot be read", async () => {
+    const rawFile = new File(["proposal"], "Proposal.pdf", {
+      type: "application/pdf",
+    });
+    vi.spyOn(rawFile, "arrayBuffer").mockRejectedValue(
+      new Error("File cannot be read"),
+    );
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const data = {
+      text: "Keep this note",
+      attachments: [{ src: "blob:original", title: "Proposal.pdf", rawFile }],
+    };
+    await expect(
+      dataProvider.create("contact_notes", { data }),
+    ).rejects.toThrow("File cannot be read");
+    expect(data.text).toBe("Keep this note");
+    expect(data.attachments[0].src).toBe("blob:original");
+    expect(data.attachments[0].rawFile).toBe(rawFile);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("times out a stalled file read before sending any request", async () => {
+    vi.useFakeTimers();
+    try {
+      const rawFile = new File(["proposal"], "Proposal.pdf", {
+        type: "application/pdf",
+      });
+      vi.spyOn(rawFile, "arrayBuffer").mockImplementation(
+        () => new Promise(() => {}),
+      );
+      const fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
+      const data = {
+        text: "Keep this note",
+        attachments: [{ src: "blob:original", title: "Proposal.pdf", rawFile }],
+      };
+      const saving = dataProvider.create("contact_notes", { data });
+      const rejected = expect(saving).rejects.toThrow(
+        "Reading the attachment timed out",
+      );
+      await vi.advanceTimersByTimeAsync(30_000);
+      await rejected;
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(data.text).toBe("Keep this note");
+      expect(data.attachments[0].rawFile).toBe(rawFile);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("aborts a stalled upload without creating a note or changing its draft", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = vi.fn(
+        (_url, options) =>
+          new Promise((_resolve, reject) => {
+            options.signal.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError")),
+            );
+          }),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      const rawFile = new File(["proposal"], "Proposal.pdf", {
+        type: "application/pdf",
+      });
+      const data = {
+        text: "Keep this note",
+        attachments: [{ src: "blob:original", title: "Proposal.pdf", rawFile }],
+      };
+      const saving = dataProvider.create("contact_notes", { data });
+      const rejected = expect(saving).rejects.toMatchObject({ status: 408 });
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      await vi.advanceTimersByTimeAsync(120_000);
+      await rejected;
+      expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
+      expect(data.text).toBe("Keep this note");
+      expect(data.attachments[0].src).toBe("blob:original");
+      expect(data.attachments[0].rawFile).toBe(rawFile);
+      expect(fetchMock).toHaveBeenCalledOnce();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("creates imported salespeople with unique passwords and returns their record for ID mapping", async () => {
@@ -280,10 +377,14 @@ describe("SQLWebAPI deletion", () => {
             : { text: "Note", attachments: [file] },
       });
       expect(fetchMock.mock.calls[0][0]).toBe(
-        "http://localhost:8081/crmapi/objects",
+        "http://localhost:8081/crmapi/files?bucket_id=attachments",
       );
-      expect(JSON.parse(fetchMock.mock.calls[0][1].body).data).toBe(
-        "cHJvcG9zYWw=",
+      expect(fetchMock.mock.calls[0][1].body).toBeInstanceOf(ArrayBuffer);
+      expect(new TextDecoder().decode(fetchMock.mock.calls[0][1].body)).toBe(
+        "proposal",
+      );
+      expect(fetchMock.mock.calls[0][1].headers.get("Content-Type")).toBe(
+        "application/pdf",
       );
       const payload = JSON.parse(fetchMock.mock.calls[1][1].body);
       const src =
